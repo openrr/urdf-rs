@@ -362,6 +362,11 @@ pub struct JointLimit {
     /// Unlike urdfdom, which rejects a `<limit>` without `velocity` before
     /// URDF 1.2, it may be omitted for any version, since many URDFs in the
     /// wild omit it.
+    ///
+    /// Before URDF 1.2, an omitted `velocity` cannot be told apart from an
+    /// explicit `velocity="0"`, and it is written back as `velocity="0"`.
+    /// Code that divides by this value or treats it as a hard limit should
+    /// handle 0 explicitly.
     #[serde(default)]
     #[serde(deserialize_with = "de_f64")]
     pub velocity: f64,

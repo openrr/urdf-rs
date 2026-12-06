@@ -995,6 +995,9 @@ mod tests {
             (limit.lower, limit.upper, limit.effort, limit.velocity),
             (-0.5, 0.5, 0.0, 0.0)
         );
+        // the omitted velocity is written back explicitly as 0
+        let s = write_to_string(&robot).unwrap();
+        assert!(s.contains(r#"velocity="0""#), "{s}");
         assert_loopback(&robot);
     }
 
