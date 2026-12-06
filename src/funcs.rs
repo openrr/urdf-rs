@@ -951,8 +951,16 @@ mod tests {
             let limit = read_limit(v, r#"velocity="4""#).unwrap();
             assert_eq!((limit.lower, limit.upper, limit.effort), (0.0, 0.0, 0.0));
 
-            // velocity is required
-            assert!(read_limit(v, "").is_err());
+            // omitted velocity is 0 (https://github.com/openrr/urdf-rs/issues/131)
+            let limit = read_limit(v, r#"lower="-1" upper="2""#).unwrap();
+            assert_eq!(
+                (limit.lower, limit.upper, limit.effort, limit.velocity),
+                (-1.0, 2.0, 0.0, 0.0)
+            );
+            let limit = read_limit(v, "").unwrap();
+            assert_eq!(limit, crate::JointLimit::default());
+            let robot = read_from_string(&limit_robot(v, r#"lower="-1" upper="2""#)).unwrap();
+            assert_loopback(&robot);
 
             // values are not checked
             let attrs = r#"lower="2" upper="-1" effort="-3" velocity="-4""#;
@@ -964,6 +972,30 @@ mod tests {
             let robot = read_from_string(&limit_robot(v, r#"velocity="4""#)).unwrap();
             assert_loopback(&robot);
         }
+    }
+
+    #[test]
+    fn joint_limit_without_velocity() {
+        // Like https://github.com/bulletphysics/bullet3/blob/e9c461b0ace140d5c73972760781d94b7b5eee53/data/prismatic.urdf
+        let s = r#"
+            <robot name="robot">
+                <link name="a" />
+                <link name="b" />
+                <joint name="j" type="prismatic">
+                    <parent link="a" />
+                    <child link="b" />
+                    <axis xyz="1 0 0" />
+                    <limit lower="-0.5" upper="0.5" />
+                </joint>
+            </robot>
+        "#;
+        let robot = read_from_string(s).unwrap();
+        let limit = &robot.joints[0].limit;
+        assert_eq!(
+            (limit.lower, limit.upper, limit.effort, limit.velocity),
+            (-0.5, 0.5, 0.0, 0.0)
+        );
+        assert_loopback(&robot);
     }
 
     #[test]

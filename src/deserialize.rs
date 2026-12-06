@@ -357,6 +357,12 @@ pub struct JointLimit {
     #[serde(default)]
     #[serde(deserialize_with = "de_f64")]
     pub effort: f64,
+    /// Defaults to 0 if omitted (infinity for URDF 1.2 or later), like `effort`.
+    ///
+    /// Unlike urdfdom, which rejects a `<limit>` without `velocity` before
+    /// URDF 1.2, it may be omitted for any version, since many URDFs in the
+    /// wild omit it.
+    #[serde(default)]
     #[serde(deserialize_with = "de_f64")]
     pub velocity: f64,
     #[serde(default = "infinity")]
