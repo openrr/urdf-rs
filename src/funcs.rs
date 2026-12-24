@@ -1136,4 +1136,36 @@ mod tests {
             assert!(s.contains(&format!(r#"version="{v}""#)), "{s}");
         }
     }
+
+    #[test]
+    fn material_texture_loopback() {
+        let s = r#"
+            <robot name="robot">
+                <link name="a">
+                    <visual>
+                        <geometry><box size="1 2 3"/></geometry>
+                        <material name="wood">
+                            <color rgba="1 1 1 1"/>
+                            <texture filename="wood.png"/>
+                        </material>
+                    </visual>
+                </link>
+                <material name="steel">
+                    <texture filename="package://robot/steel.png"/>
+                </material>
+            </robot>
+        "#;
+        let check = |robot: &Robot| {
+            let visual_material = robot.links[0].visual[0].material.as_ref().unwrap();
+            let texture = visual_material.texture.as_ref().unwrap();
+            assert_eq!(texture.filename, "wood.png");
+            let texture = robot.materials[0].texture.as_ref().unwrap();
+            assert_eq!(texture.filename, "package://robot/steel.png");
+        };
+
+        let robot = read_from_string(s).unwrap();
+        check(&robot);
+        let s = write_to_string(&robot).unwrap();
+        check(&read_from_string(&s).unwrap());
+    }
 }
