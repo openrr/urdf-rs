@@ -149,10 +149,7 @@ pub struct Material {
     pub name: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub color: Option<Color>,
-    #[serde(
-        rename(serialize = "@texture"),
-        skip_serializing_if = "Option::is_none"
-    )]
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub texture: Option<Texture>,
 }
 
