@@ -73,18 +73,20 @@ pub fn rospack_find(package: &str) -> Result<String> {
     }
 }
 
-// Note: We return Result here, although there is currently no branch that returns an error.
-// This is to avoid a breaking change when changing the error about package:// from panic to error.
+/// Converts a `filename` in URDF to a path.
+///
+/// Returns an error if `filename` is a `package://` path and its package cannot be found.
 pub fn expand_package_path<'a>(filename: &'a str, base_dir: Option<&Path>) -> Result<Cow<'a, str>> {
     static RE: LazyLock<Regex> = LazyLock::new(|| Regex::new("^package://(\\w+)/").unwrap());
 
     Ok(if filename.starts_with("package://") {
-        RE.replace(filename, |ma: &regex::Captures<'_>| {
-            // TODO: It's better to propagate the error to the caller,
-            // but regex doesn't provide API like try_replace.
-            let found_path = rospack_find(&ma[1]).unwrap();
-            found_path + "/"
-        })
+        match RE.captures(filename) {
+            Some(ma) => {
+                let found_path = rospack_find(&ma[1])?;
+                format!("{found_path}/{}", &filename[ma[0].len()..]).into()
+            }
+            None => filename.into(),
+        }
     } else if filename.starts_with("https://") || filename.starts_with("http://") {
         filename.into()
     } else if let Some(abs_path) = filename.strip_prefix("file://") {
@@ -158,6 +160,8 @@ fn it_works() {
         expand_package_path("https://aaa.obj", Some(Path::new("/var"))).unwrap(),
         "https://aaa.obj"
     );
+    // error, not panic, whether or not ROS is installed
+    assert!(expand_package_path("package://urdf_rs_no_such_package/aaa.obj", None).is_err());
     assert!(read_urdf_or_xacro("sample.urdf").is_ok());
     assert!(read_urdf_or_xacro("sample_urdf").is_err());
 }
